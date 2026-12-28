@@ -189,8 +189,8 @@ function startFeeds() {
   pollFx();
   pollCryptoRest();
   connectCryptoSocket();
-  setInterval(pollGold, 15000);
-  setInterval(pollFx, 60000);
+  setInterval(pollGold, 5000);
+  setInterval(pollFx, 30000);
   setInterval(pollCryptoRest, 30000);
 }
 
@@ -426,6 +426,10 @@ function renderWatchlist() {
     row.append(el("td", null, fmtPrice(inst.symbol, bid(inst.symbol))));
     row.append(el("td", null, fmtPrice(inst.symbol, ask(inst.symbol))));
     row.append(el("td", pnlClass(chg), chg.toFixed(2) + "%"));
+    const age = feedSeen[inst.symbol] == null
+      ? "—"
+      : Math.max(0, Math.round((Date.now() - feedSeen[inst.symbol]) / 1000)) + "s ago";
+    row.append(el("td", "muted", age));
     row.addEventListener("click", () => selectSymbol(inst.symbol));
     body.append(row);
   }
