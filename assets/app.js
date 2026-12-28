@@ -213,6 +213,8 @@ function connectCryptoSocket() {
   socket.onerror = () => { try { socket.close(); } catch { /* noop */ } };
 }
 
+let yahooRoute = 1;  // remember the proxy route that works; skip dead ones
+
 async function fetchYahooPrice(yahooSymbol) {
   const url = "https://query1.finance.yahoo.com/v8/finance/chart/" +
     encodeURIComponent(yahooSymbol) + "?interval=1d&range=5d";
@@ -222,25 +224,32 @@ async function fetchYahooPrice(yahooSymbol) {
     "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
     "https://corsproxy.io/?url=" + encodeURIComponent(url),
   ];
-  for (const attempt of attempts) {
+  const order = [yahooRoute, ...attempts.keys()].filter(
+    (v, i, a) => a.indexOf(v) === i);
+  for (const idx of order) {
     try {
-      const res = await fetch(attempt);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(attempts[idx], { signal: controller.signal });
+      clearTimeout(timer);
       if (!res.ok) continue;
       const data = await res.json();
       const meta = data && data.chart && data.chart.result &&
         data.chart.result[0] && data.chart.result[0].meta;
-      if (meta && meta.regularMarketPrice > 0) return meta.regularMarketPrice;
+      if (meta && meta.regularMarketPrice > 0) {
+        yahooRoute = idx;
+        return meta.regularMarketPrice;
+      }
     } catch { /* try next route */ }
   }
   return null;
 }
 
 async function pollStocks() {
-  for (const inst of INSTRUMENTS.filter((i) => i.yahoo)) {
+  await Promise.all(INSTRUMENTS.filter((i) => i.yahoo).map(async (inst) => {
     const price = await fetchYahooPrice(inst.yahoo);
     if (price) setLivePrice(inst.symbol, price);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
+  }));
 }
 
 function startFeeds() {
