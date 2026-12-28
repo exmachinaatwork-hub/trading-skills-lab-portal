@@ -1,1 +1,1 @@
-{"updated": "2026-12-28", "portal": "Paper trading terminal v1: simulated account, watchlist, chart, order ticket, positions, pending orders, history, risk veto.", "feed": "simulated", "next": "Live/delayed data feed and synced account storage."}
+{"updated": "2026-12-28", "portal": "Paper trading terminal v2: live prices (gold-api, Binance websocket, fxratesapi), simulated fills, risk veto.", "feed": "live", "next": "Synced account storage and strategy signals."}

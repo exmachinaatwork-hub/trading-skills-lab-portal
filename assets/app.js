@@ -1,17 +1,19 @@
 "use strict";
 
-/* Paper Trading Portal v1
-   Simulated feed + simulated fills. Account persists in localStorage.
-   Phase 2 replaces the simulated feed with a live data source and
-   localStorage with synced account storage; order/position logic stays. */
+/* Paper Trading Portal v2 — live price feed, simulated fills.
+   Feeds (free, no key): gold-api.com for XAUUSD, Binance Vision
+   websocket for BTC/ETH, fxratesapi.com for EUR/GBP/JPY.
+   Account persists in localStorage; fills are simulated with
+   spread + slippage. If a feed is unreachable the last price is
+   kept and the symbol is marked stale — never silently simulated. */
 
 const INSTRUMENTS = [
-  { symbol: "XAUUSD", name: "Gold", start: 2650.0, spread: 0.35, decimals: 2, vol: 0.00045, defaultQty: 1 },
-  { symbol: "EURUSD", name: "Euro / USD", start: 1.0850, spread: 0.00012, decimals: 5, vol: 0.00025, defaultQty: 10000 },
-  { symbol: "GBPUSD", name: "Pound / USD", start: 1.2720, spread: 0.00015, decimals: 5, vol: 0.00028, defaultQty: 10000 },
-  { symbol: "USDJPY", name: "USD / Yen", start: 155.20, spread: 0.015, decimals: 3, vol: 0.00025, defaultQty: 10000 },
-  { symbol: "BTCUSD", name: "Bitcoin", start: 97000.0, spread: 25.0, decimals: 1, vol: 0.0009, defaultQty: 0.05 },
-  { symbol: "US500", name: "S&P 500 index", start: 5950.0, spread: 0.6, decimals: 2, vol: 0.00035, defaultQty: 1 },
+  { symbol: "XAUUSD", name: "Gold", start: 3619.0, spread: 0.35, decimals: 2, vol: 0.00045, defaultQty: 1, feed: "gold-api" },
+  { symbol: "EURUSD", name: "Euro / USD", start: 1.0700, spread: 0.00012, decimals: 5, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi" },
+  { symbol: "GBPUSD", name: "Pound / USD", start: 1.2788, spread: 0.00015, decimals: 5, vol: 0.00028, defaultQty: 10000, feed: "fxratesapi" },
+  { symbol: "USDJPY", name: "USD / Yen", start: 161.99, spread: 0.015, decimals: 3, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi" },
+  { symbol: "BTCUSD", name: "Bitcoin", start: 49181.0, spread: 25.0, decimals: 1, vol: 0.0009, defaultQty: 0.05, feed: "Binance" },
+  { symbol: "ETHUSD", name: "Ethereum", start: 1577.0, spread: 2.5, decimals: 2, vol: 0.0011, defaultQty: 0.5, feed: "Binance" },
 ];
 const BY_SYMBOL = Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i]));
 const START_BALANCE = 100000;
@@ -25,8 +27,10 @@ let state = loadState();
 let selected = "XAUUSD";
 let side = "buy";
 let timeframe = 5;
-const sessionOpen = {};   // symbol -> mid at page load, for change %
+const sessionOpen = {};   // symbol -> first live mid, for change %
 const candleCache = {};   // symbol|tf -> candles
+const feedSeen = {};      // symbol -> epoch ms of last live update
+const STALE_MS = 180000;  // 3 minutes without an update = stale
 
 function defaultState() {
   const prices = {};
@@ -100,15 +104,112 @@ function rollDayIfNeeded() {
 /* ---------- simulated feed ---------- */
 
 function tick() {
-  for (const inst of INSTRUMENTS) {
-    const shock = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    state.prices[inst.symbol] *= 1 + shock * inst.vol * 2;
-  }
   rollDayIfNeeded();
   checkPendingOrders();
   checkStopsAndTargets();
   saveState();
   render();
+}
+
+function setLivePrice(symbol, price) {
+  if (!(price > 0) || !BY_SYMBOL[symbol]) return;
+  state.prices[symbol] = price;
+  feedSeen[symbol] = Date.now();
+  if (sessionOpen[symbol] == null) sessionOpen[symbol] = price;
+  updateLiveCandle(symbol, price);
+  checkPendingOrders();
+  checkStopsAndTargets();
+  saveState();
+  render();
+}
+
+function isLive(symbol) {
+  return feedSeen[symbol] != null && Date.now() - feedSeen[symbol] < STALE_MS;
+}
+
+async function pollGold() {
+  try {
+    const res = await fetch("https://api.gold-api.com/price/XAU");
+    if (!res.ok) throw new Error("gold-api " + res.status);
+    const data = await res.json();
+    setLivePrice("XAUUSD", parseFloat(data.price));
+  } catch { /* keep last price; symbol goes stale */ }
+}
+
+async function pollFx() {
+  try {
+    const res = await fetch("https://api.fxratesapi.com/latest?base=USD");
+    if (!res.ok) throw new Error("fxratesapi " + res.status);
+    const data = await res.json();
+    if (data.rates) {
+      if (data.rates.EUR) setLivePrice("EURUSD", 1 / data.rates.EUR);
+      if (data.rates.GBP) setLivePrice("GBPUSD", 1 / data.rates.GBP);
+      if (data.rates.JPY) setLivePrice("USDJPY", data.rates.JPY);
+    }
+  } catch { /* keep last prices; symbols go stale */ }
+}
+
+async function pollCryptoRest() {
+  try {
+    const res = await fetch(
+      "https://data-api.binance.vision/api/v3/ticker/price?symbols=" +
+      encodeURIComponent('["BTCUSDT","ETHUSDT"]'));
+    if (!res.ok) throw new Error("binance " + res.status);
+    const data = await res.json();
+    for (const row of data) {
+      if (row.symbol === "BTCUSDT") setLivePrice("BTCUSD", parseFloat(row.price));
+      if (row.symbol === "ETHUSDT") setLivePrice("ETHUSD", parseFloat(row.price));
+    }
+  } catch { /* websocket may still be live */ }
+}
+
+function connectCryptoSocket() {
+  let socket;
+  try {
+    socket = new WebSocket(
+      "wss://data-stream.binance.vision/stream?streams=" +
+      "btcusdt@miniTicker/ethusdt@miniTicker");
+  } catch {
+    return;
+  }
+  socket.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      const data = msg.data || msg;
+      if (data.s === "BTCUSDT") setLivePrice("BTCUSD", parseFloat(data.c));
+      if (data.s === "ETHUSDT") setLivePrice("ETHUSD", parseFloat(data.c));
+    } catch { /* ignore malformed frames */ }
+  };
+  socket.onclose = () => setTimeout(connectCryptoSocket, 10000);
+  socket.onerror = () => { try { socket.close(); } catch { /* noop */ } };
+}
+
+function startFeeds() {
+  pollGold();
+  pollFx();
+  pollCryptoRest();
+  connectCryptoSocket();
+  setInterval(pollGold, 15000);
+  setInterval(pollFx, 60000);
+  setInterval(pollCryptoRest, 30000);
+}
+
+function updateLiveCandle(symbol, price) {
+  for (const tf of [1, 5, 60, 1440]) {
+    const candles = candleCache[symbol + "|" + tf];
+    if (!candles || candles.length === 0) continue;
+    const bucket = Math.floor(Date.now() / (tf * 60000));
+    const last = candles[candles.length - 1];
+    if (last.bucket != null && bucket > last.bucket) {
+      candles.push({ open: price, high: price, low: price, close: price, bucket });
+      if (candles.length > 140) candles.shift();
+    } else {
+      last.bucket = bucket;
+      last.close = price;
+      last.high = Math.max(last.high, price);
+      last.low = Math.min(last.low, price);
+    }
+  }
 }
 
 function candlesFor(symbol, tf) {
@@ -316,8 +417,12 @@ function renderWatchlist() {
   for (const inst of INSTRUMENTS) {
     const row = document.createElement("tr");
     if (inst.symbol === selected) row.className = "selected";
-    const chg = ((mid(inst.symbol) / sessionOpen[inst.symbol]) - 1) * 100;
-    row.append(el("td", null, inst.symbol));
+    const base = sessionOpen[inst.symbol] || mid(inst.symbol);
+    const chg = ((mid(inst.symbol) / base) - 1) * 100;
+    const dot = isLive(inst.symbol) ? "● " : "○ ";
+    const nameCell = el("td", isLive(inst.symbol) ? "pos" : "neg", dot + inst.symbol);
+    nameCell.title = inst.feed + (isLive(inst.symbol) ? " live" : " stale");
+    row.append(nameCell);
     row.append(el("td", null, fmtPrice(inst.symbol, bid(inst.symbol))));
     row.append(el("td", null, fmtPrice(inst.symbol, ask(inst.symbol))));
     row.append(el("td", pnlClass(chg), chg.toFixed(2) + "%"));
@@ -331,9 +436,13 @@ function renderChart() {
     selected + " · " + BY_SYMBOL[selected].name + " · " +
     fmtPrice(selected, mid(selected));
   document.getElementById("chart-note").textContent =
-    "Simulated candles. Bid " + fmtPrice(selected, bid(selected)) +
+    (isLive(selected)
+      ? "Live via " + BY_SYMBOL[selected].feed + ". "
+      : "Feed stale — showing last known price. ") +
+    "Bid " + fmtPrice(selected, bid(selected)) +
     " / Ask " + fmtPrice(selected, ask(selected)) +
-    " · spread " + BY_SYMBOL[selected].spread;
+    " · spread " + BY_SYMBOL[selected].spread +
+    " · history before page load is illustrative, live ticks build candles from here.";
   const canvas = document.getElementById("chart");
   const width = canvas.clientWidth || 640;
   canvas.width = width;
@@ -475,7 +584,23 @@ function renderHistory() {
   }
 }
 
+function renderFeedBadge() {
+  const liveCount = INSTRUMENTS.filter((i) => isLive(i.symbol)).length;
+  const badge = document.getElementById("feed-badge");
+  if (liveCount === INSTRUMENTS.length) {
+    badge.textContent = "LIVE FEED";
+    badge.className = "badge live";
+  } else if (liveCount > 0) {
+    badge.textContent = "LIVE " + liveCount + "/" + INSTRUMENTS.length;
+    badge.className = "badge warn";
+  } else {
+    badge.textContent = "FEED DOWN — LAST PRICES";
+    badge.className = "badge warn";
+  }
+}
+
 function render() {
+  renderFeedBadge();
   renderAccount();
   renderWatchlist();
   renderChart();
@@ -495,7 +620,6 @@ function selectSymbol(symbol) {
 }
 
 function init() {
-  for (const inst of INSTRUMENTS) sessionOpen[inst.symbol] = mid(inst.symbol);
   const select = document.getElementById("f-symbol");
   for (const inst of INSTRUMENTS) {
     const option = document.createElement("option");
@@ -553,8 +677,9 @@ function init() {
 
   document.getElementById("reset-btn").addEventListener("click", () => {
     if (confirm("Reset the paper account to $100,000 and clear all positions, orders and history?")) {
+      const prices = state.prices;
       state = defaultState();
-      for (const inst of INSTRUMENTS) sessionOpen[inst.symbol] = mid(inst.symbol);
+      state.prices = prices;
       saveState();
       render();
     }
@@ -562,6 +687,7 @@ function init() {
 
   window.addEventListener("resize", renderChart);
   selectSymbol(selected);
+  startFeeds();
   setInterval(tick, 2000);
 }
 
