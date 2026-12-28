@@ -14,21 +14,21 @@ const INSTRUMENTS = [
   { symbol: "USDJPY", name: "USD / Yen", start: 161.99, spread: 0.015, decimals: 3, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi", group: "Gold / FX / Crypto", currency: "USD" },
   { symbol: "BTCUSD", name: "Bitcoin", start: 49181.0, spread: 25.0, decimals: 1, vol: 0.0009, defaultQty: 0.05, feed: "Binance", group: "Gold / FX / Crypto", currency: "USD" },
   { symbol: "ETHUSD", name: "Ethereum", start: 1577.0, spread: 2.5, decimals: 2, vol: 0.0011, defaultQty: 0.5, feed: "Binance", group: "Gold / FX / Crypto", currency: "USD" },
-  { symbol: "AAPL", name: "Apple (USA)", start: 260.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "aapl.us" },
-  { symbol: "MSFT", name: "Microsoft (USA)", start: 500.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "msft.us" },
-  { symbol: "NVDA", name: "NVIDIA (USA)", start: 180.0, spread: 0.05, decimals: 2, vol: 0.0015, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "nvda.us" },
-  { symbol: "AMZN", name: "Amazon (USA)", start: 230.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "amzn.us" },
-  { symbol: "GOOGL", name: "Alphabet (USA)", start: 300.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "googl.us" },
-  { symbol: "RELIANCE", name: "Reliance Industries (India)", start: 1500.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "reliance.in" },
-  { symbol: "TCS", name: "Tata Consultancy (India)", start: 3200.0, spread: 2.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "tcs.in" },
-  { symbol: "HDFCBANK", name: "HDFC Bank (India)", start: 1700.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "hdfcbank.in" },
-  { symbol: "INFY", name: "Infosys (India)", start: 1600.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "infy.in" },
-  { symbol: "ICICIBANK", name: "ICICI Bank (India)", start: 1300.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "icicibank.in" },
-  { symbol: "CBA", name: "Commonwealth Bank (Australia)", start: 170.0, spread: 0.03, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "cba.au" },
-  { symbol: "BHP", name: "BHP Group (Australia)", start: 45.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "bhp.au" },
-  { symbol: "CSL", name: "CSL (Australia)", start: 250.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "csl.au" },
-  { symbol: "NAB", name: "National Australia Bank", start: 40.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "nab.au" },
-  { symbol: "WBC", name: "Westpac (Australia)", start: 35.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "wbc.au" },
+  { symbol: "AAPL", yahoo: "AAPL", name: "Apple (USA)", start: 260.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "USA stocks (USD)", currency: "USD", stooq: "aapl.us" },
+  { symbol: "MSFT", yahoo: "MSFT", name: "Microsoft (USA)", start: 500.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "USA stocks (USD)", currency: "USD", stooq: "msft.us" },
+  { symbol: "NVDA", yahoo: "NVDA", name: "NVIDIA (USA)", start: 180.0, spread: 0.05, decimals: 2, vol: 0.0015, defaultQty: 10, feed: "Yahoo delayed", group: "USA stocks (USD)", currency: "USD", stooq: "nvda.us" },
+  { symbol: "AMZN", yahoo: "AMZN", name: "Amazon (USA)", start: 230.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "USA stocks (USD)", currency: "USD", stooq: "amzn.us" },
+  { symbol: "GOOGL", yahoo: "GOOGL", name: "Alphabet (USA)", start: 300.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "USA stocks (USD)", currency: "USD", stooq: "googl.us" },
+  { symbol: "RELIANCE", yahoo: "RELIANCE.NS", name: "Reliance Industries (India)", start: 1500.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "India stocks (INR)", currency: "INR", stooq: "reliance.in" },
+  { symbol: "TCS", yahoo: "TCS.NS", name: "Tata Consultancy (India)", start: 3200.0, spread: 2.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "India stocks (INR)", currency: "INR", stooq: "tcs.in" },
+  { symbol: "HDFCBANK", yahoo: "HDFCBANK.NS", name: "HDFC Bank (India)", start: 1700.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "India stocks (INR)", currency: "INR", stooq: "hdfcbank.in" },
+  { symbol: "INFY", yahoo: "INFY.NS", name: "Infosys (India)", start: 1600.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "India stocks (INR)", currency: "INR", stooq: "infy.in" },
+  { symbol: "ICICIBANK", yahoo: "ICICIBANK.NS", name: "ICICI Bank (India)", start: 1300.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "India stocks (INR)", currency: "INR", stooq: "icicibank.in" },
+  { symbol: "CBA", yahoo: "CBA.AX", name: "Commonwealth Bank (Australia)", start: 170.0, spread: 0.03, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "cba.au" },
+  { symbol: "BHP", yahoo: "BHP.AX", name: "BHP Group (Australia)", start: 45.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "bhp.au" },
+  { symbol: "CSL", yahoo: "CSL.AX", name: "CSL (Australia)", start: 250.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "csl.au" },
+  { symbol: "NAB", yahoo: "NAB.AX", name: "National Australia Bank", start: 40.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "nab.au" },
+  { symbol: "WBC", yahoo: "WBC.AX", name: "Westpac (Australia)", start: 35.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "wbc.au" },
 ];
 const BY_SYMBOL = Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i]));
 const START_BALANCE = 100000;
@@ -208,39 +208,34 @@ function connectCryptoSocket() {
   socket.onerror = () => { try { socket.close(); } catch { /* noop */ } };
 }
 
-const STOOQ_MAP = Object.fromEntries(
-  INSTRUMENTS.filter((i) => i.stooq).map((i) => [i.stooq.toUpperCase(), i.symbol]));
-
-async function fetchStooqCsv() {
-  const symbols = INSTRUMENTS.filter((i) => i.stooq).map((i) => i.stooq).join(",");
-  const url = "https://stooq.com/q/l/?s=" + symbols + "&f=sd2t2ohlcv&h&e=csv";
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("stooq " + res.status);
-    return await res.text();
-  } catch {
-    const proxy = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
-    const res = await fetch(proxy);
-    if (!res.ok) throw new Error("stooq proxy " + res.status);
-    return await res.text();
+async function fetchYahooPrice(yahooSymbol) {
+  const url = "https://query1.finance.yahoo.com/v8/finance/chart/" +
+    encodeURIComponent(yahooSymbol) + "?interval=1d&range=5d";
+  const attempts = [
+    url,
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
+    "https://corsproxy.io/?url=" + encodeURIComponent(url),
+  ];
+  for (const attempt of attempts) {
+    try {
+      const res = await fetch(attempt);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const meta = data && data.chart && data.chart.result &&
+        data.chart.result[0] && data.chart.result[0].meta;
+      if (meta && meta.regularMarketPrice > 0) return meta.regularMarketPrice;
+    } catch { /* try next route */ }
   }
+  return null;
 }
 
 async function pollStocks() {
-  try {
-    const csv = await fetchStooqCsv();
-    const lines = csv.trim().split("\n");
-    const header = lines[0].split(",").map((h) => h.trim().toLowerCase());
-    const symIdx = header.indexOf("symbol");
-    const closeIdx = header.indexOf("close");
-    if (symIdx < 0 || closeIdx < 0) return;
-    for (const line of lines.slice(1)) {
-      const cols = line.split(",");
-      const symbol = STOOQ_MAP[(cols[symIdx] || "").trim().toUpperCase()];
-      const close = parseFloat(cols[closeIdx]);
-      if (symbol && close > 0) setLivePrice(symbol, close);
-    }
-  } catch { /* keep last prices; stocks go stale */ }
+  for (const inst of INSTRUMENTS.filter((i) => i.yahoo)) {
+    const price = await fetchYahooPrice(inst.yahoo);
+    if (price) setLivePrice(inst.symbol, price);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 }
 
 function startFeeds() {
@@ -252,7 +247,7 @@ function startFeeds() {
   setInterval(pollGold, 5000);
   setInterval(pollFx, 30000);
   setInterval(pollCryptoRest, 30000);
-  setInterval(pollStocks, 60000);
+  setInterval(pollStocks, 300000);
 }
 
 function updateLiveCandle(symbol, price) {
@@ -666,7 +661,7 @@ function renderHistory() {
 }
 
 function renderFeedBadge() {
-  const core = INSTRUMENTS.filter((i) => !i.stooq);
+  const core = INSTRUMENTS.filter((i) => !i.yahoo);
   const liveCount = core.filter((i) => isLive(i.symbol)).length;
   const badge = document.getElementById("feed-badge");
   if (liveCount === core.length) {
