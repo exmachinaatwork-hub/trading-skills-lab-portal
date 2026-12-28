@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Paper Trading Portal — Trading Skills Lab</title>
   <meta name="description" content="Paper trading terminal: simulated account, watchlist, chart, order ticket, positions, orders and trade history. No real money.">
-  <link rel="stylesheet" href="assets/style.css?v=20261228-9">
+  <link rel="stylesheet" href="assets/style.css?v=20261228-10">
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +35,18 @@
         <thead><tr><th>Symbol</th><th>Bid</th><th>Ask</th><th>Chg</th><th>Age</th></tr></thead>
         <tbody id="watchlist-body"></tbody>
       </table>
+      <div class="add-symbol">
+        <h3>Add a symbol</h3>
+        <input id="add-symbol-input" type="text" placeholder="Ticker e.g. TSLA, SBIN, WOW"
+               maxlength="15" autocomplete="off">
+        <select id="add-symbol-country">
+          <option value="USA">USA</option>
+          <option value="India">India</option>
+          <option value="Australia">Australia</option>
+        </select>
+        <button id="add-symbol-btn" type="button">Add</button>
+        <p class="note" id="add-symbol-msg"></p>
+      </div>
       <p class="note">Live prices: gold via gold-api, BTC/ETH via Binance,
       FX via fxratesapi. Stocks (USA/India/Australia) are delayed quotes via
       Yahoo Finance and only move in market hours. ● live, ○ stale. Account is USD;
@@ -215,6 +227,6 @@
         " — try a hard refresh (Ctrl+Shift+R). If it persists, screenshot this message.";
     });
   </script>
-  <script src="assets/app.js?v=20261228-9"></script>
+  <script src="assets/app.js?v=20261228-10"></script>
 </body>
 </html>

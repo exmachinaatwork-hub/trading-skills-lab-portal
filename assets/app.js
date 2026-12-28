@@ -31,6 +31,88 @@ const INSTRUMENTS = [
   { symbol: "WBC", yahoo: "WBC.AX", name: "Westpac (Australia)", start: 35.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Yahoo delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "wbc.au" },
 ];
 const BY_SYMBOL = Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i]));
+
+const COUNTRIES = {
+  USA: { suffix: "", currency: "USD", group: "USA stocks (USD)", spread: 0.05 },
+  India: { suffix: ".NS", currency: "INR", group: "India stocks (INR)", spread: 1.0 },
+  Australia: { suffix: ".AX", currency: "AUD", group: "Australia stocks (AUD)", spread: 0.03 },
+};
+const CUSTOM_KEY = "tsl-custom-symbols";
+
+function registerInstrument(inst) {
+  let insertAt = INSTRUMENTS.length;
+  for (let i = INSTRUMENTS.length - 1; i >= 0; i--) {
+    if (INSTRUMENTS[i].group === inst.group) { insertAt = i + 1; break; }
+  }
+  INSTRUMENTS.splice(insertAt, 0, inst);
+  BY_SYMBOL[inst.symbol] = inst;
+}
+
+function makeCustomInstrument(ticker, country) {
+  const cfg = COUNTRIES[country];
+  const base = ticker.toUpperCase().replace(/[^A-Z0-9&-]/g, "");
+  return {
+    symbol: BY_SYMBOL[base] ? base + "." + country.slice(0, 2).toUpperCase() : base,
+    yahoo: base + cfg.suffix,
+    name: base + " (" + country + ", added)",
+    start: 100.0, spread: cfg.spread, decimals: 2, vol: 0.001,
+    defaultQty: 10, feed: "Yahoo delayed", group: cfg.group,
+    currency: cfg.currency, custom: true,
+  };
+}
+
+try {
+  for (const entry of JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]")) {
+    if (COUNTRIES[entry.country]) {
+      registerInstrument(makeCustomInstrument(entry.ticker, entry.country));
+    }
+  }
+} catch { /* no custom symbols */ }
+
+function populateSymbolSelect() {
+  const select = document.getElementById("f-symbol");
+  const current = select.value;
+  select.innerHTML = "";
+  for (const inst of INSTRUMENTS) {
+    const option = document.createElement("option");
+    option.value = inst.symbol;
+    option.textContent = inst.symbol + " — " + inst.name;
+    select.append(option);
+  }
+  if (current && BY_SYMBOL[current]) select.value = current;
+}
+
+function addCustomSymbol() {
+  const input = document.getElementById("add-symbol-input");
+  const country = document.getElementById("add-symbol-country").value;
+  const msg = document.getElementById("add-symbol-msg");
+  const ticker = input.value.trim().toUpperCase().replace(/\.(NS|AX)$/, "");
+  if (!/^[A-Z0-9&-]{1,15}$/.test(ticker)) {
+    msg.textContent = "Enter a ticker like TSLA (USA), SBIN (India) or WOW (Australia).";
+    return;
+  }
+  const yahoo = ticker + COUNTRIES[country].suffix;
+  if (INSTRUMENTS.some((i) => i.yahoo === yahoo)) {
+    msg.textContent = ticker + " (" + country + ") is already in the watchlist.";
+    return;
+  }
+  const inst = makeCustomInstrument(ticker, country);
+  registerInstrument(inst);
+  state.prices[inst.symbol] = inst.start;
+  try {
+    const saved = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
+    saved.push({ ticker, country });
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(saved));
+  } catch { /* storage unavailable */ }
+  saveState();
+  populateSymbolSelect();
+  render();
+  pollStocks();
+  input.value = "";
+  msg.textContent = "Added " + inst.symbol + " (" + country + "). Quote loading — " +
+    "it shows ○ stale until Yahoo returns a price (market hours only).";
+}
+
 const START_BALANCE = 100000;
 const LEVERAGE = 20;
 const MAX_RISK_FRACTION = 0.01;   // 1% of equity per trade when a stop is set
@@ -1148,14 +1230,13 @@ function selectSymbol(symbol) {
 }
 
 function init() {
+  populateSymbolSelect();
   const select = document.getElementById("f-symbol");
-  for (const inst of INSTRUMENTS) {
-    const option = document.createElement("option");
-    option.value = inst.symbol;
-    option.textContent = inst.symbol + " — " + inst.name;
-    select.append(option);
-  }
   select.addEventListener("change", () => selectSymbol(select.value));
+  document.getElementById("add-symbol-btn").addEventListener("click", addCustomSymbol);
+  document.getElementById("add-symbol-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") addCustomSymbol();
+  });
 
   const buyBtn = document.getElementById("side-buy");
   const sellBtn = document.getElementById("side-sell");
