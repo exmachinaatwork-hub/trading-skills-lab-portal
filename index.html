@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trading Skills Lab — Paper Trading Portal</title>
+  <meta name="description" content="Paper-only validation of trading-video claims: coded detectors, honest backtests, forward paper logs, verdicts.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Paper only · No real money · No broker</p>
+    <h1>Trading Skills Lab</h1>
+    <p class="lede">Trading-video claims, turned into code and tested honestly.
+    A skill earns trust only if it beats a dumb control after spread,
+    fees and slippage.</p>
+    <p class="updated" id="updated">Loading status…</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="books-h">
+      <h2 id="books-h">Paper books</h2>
+      <div class="cards" id="books"></div>
+      <p class="note">No paper trades yet. Books open only after a strategy
+      survives backtesting with frozen rules.</p>
+    </section>
+
+    <section aria-labelledby="skills-h">
+      <h2 id="skills-h">Skills pipeline</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Skill</th><th>Source</th><th>Status</th><th>Verdict</th></tr>
+          </thead>
+          <tbody id="skills"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="method-h">
+      <h2 id="method-h">How validation works</h2>
+      <ol class="steps">
+        <li><strong>Claim</strong> — what the video asserts, and what evidence it actually gives.</li>
+        <li><strong>Rule</strong> — a precise, codable definition, frozen before testing.</li>
+        <li><strong>Detector</strong> — code that fires only on closed candles. No look-ahead.</li>
+        <li><strong>Backtest</strong> — costs always charged, judged on untouched later data,
+          compared against random entries with the same stop and target.</li>
+        <li><strong>Paper log</strong> — forward trades with frozen rules, every signal logged.</li>
+        <li><strong>Verdict</strong> — supported, not supported, or not enough evidence.
+          Under 100 setups, there is no verdict.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="phases-h">
+      <h2 id="phases-h">Study phases</h2>
+      <div class="cards" id="phases"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Educational experiment only — not financial advice. Past paper
+    results do not predict future returns.</p>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
