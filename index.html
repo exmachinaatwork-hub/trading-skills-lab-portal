@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Paper Trading Portal — Trading Skills Lab</title>
   <meta name="description" content="Paper trading terminal: simulated account, watchlist, chart, order ticket, positions, orders and trade history. No real money.">
-  <link rel="stylesheet" href="assets/style.css?v=20261228-6">
+  <link rel="stylesheet" href="assets/style.css?v=20261228-7">
 </head>
 <body>
   <header class="topbar">
@@ -116,6 +116,31 @@
       </label>
       <button type="button" id="simulate-btn" class="place sim-btn">Simulate</button>
     </div>
+    <div class="sim-controls" style="margin-top:1rem">
+      <label>Max risk / trade
+        <select id="g-risk">
+          <option value="0.5">0.5% of equity</option>
+          <option value="1">1% of equity</option>
+          <option value="2">2% of equity</option>
+        </select>
+      </label>
+      <label>Max open positions
+        <select id="g-maxopen">
+          <option value="3">3</option>
+          <option value="5">5</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+      <label>Daily loss halt
+        <select id="g-dailyloss">
+          <option value="1">-1%</option>
+          <option value="2">-2%</option>
+          <option value="3">-3%</option>
+        </select>
+      </label>
+      <button type="button" id="kill-switch" class="danger">⛔ Kill switch — halt trading</button>
+    </div>
+    <p class="note" id="guardrail-status"></p>
     <div id="sim-verdict" class="sim-verdict">
       <p class="note">Pick a technique and a symbol in the watchlist, then Simulate.
       It checks every condition the video teaches against real candles. If the
@@ -124,6 +149,8 @@
       Real candle history is connected for BTC/ETH first (Binance); other
       symbols report data-not-connected instead of guessing.</p>
     </div>
+    <h3>Simulation log</h3>
+    <ul id="sim-log" class="sim-verdict"></ul>
   </section>
 
   <section class="panel" aria-label="Open positions">
@@ -188,6 +215,6 @@
         " — try a hard refresh (Ctrl+Shift+R). If it persists, screenshot this message.";
     });
   </script>
-  <script src="assets/app.js?v=20261228-6"></script>
+  <script src="assets/app.js?v=20261228-7"></script>
 </body>
 </html>

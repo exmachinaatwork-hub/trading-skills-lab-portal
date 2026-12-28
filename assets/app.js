@@ -60,6 +60,8 @@ function defaultState() {
     prices,
     dayKey: todayKey(),
     dayStartEquity: START_BALANCE,
+    guardrails: { halted: false, maxRiskPct: 1, maxOpen: 5, dailyLossPct: 2, cooldownMin: 60 },
+    simLog: [],
   };
 }
 
@@ -69,7 +71,10 @@ function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const base = defaultState();
-    return { ...base, ...parsed, prices: { ...base.prices, ...(parsed.prices || {}) } };
+    return { ...base, ...parsed,
+      prices: { ...base.prices, ...(parsed.prices || {}) },
+      guardrails: { ...base.guardrails, ...(parsed.guardrails || {}) },
+      simLog: parsed.simLog || [] };
   } catch {
     return defaultState();
   }
@@ -300,10 +305,17 @@ function fillPrice(symbol, orderSide) {
   return orderSide === "buy" ? ask(symbol) + slip : bid(symbol) - slip;
 }
 
+function guardrails() { return state.guardrails; }
+
 function validateOrder(order, referencePrice) {
+  const g = guardrails();
+  if (g.halted) return "Kill switch is ON — trading halted by guardrail.";
   if (!(order.qty > 0)) return "Quantity must be greater than zero.";
-  if (dayPnl() <= -DAILY_LOSS_LIMIT * START_BALANCE) {
-    return "Daily loss limit hit (-2%). New orders are halted for today.";
+  if (state.positions.length >= g.maxOpen) {
+    return "Guardrail: max " + g.maxOpen + " open positions reached.";
+  }
+  if (dayPnl() <= -(g.dailyLossPct / 100) * START_BALANCE) {
+    return "Daily loss limit hit (-" + g.dailyLossPct + "%). New orders halted for today.";
   }
   const margin = (referencePrice * order.qty) / LEVERAGE;
   if (margin > equity() - marginUsed()) {
@@ -318,11 +330,11 @@ function validateOrder(order, referencePrice) {
       return "Stop loss for a SELL must be above the entry price.";
     }
     const risk = Math.abs(referencePrice - order.sl) * order.qty;
-    const maxRisk = MAX_RISK_FRACTION * equity();
+    const maxRisk = (guardrails().maxRiskPct / 100) * equity();
     if (risk > maxRisk) {
       const maxQty = maxRisk / Math.abs(referencePrice - order.sl);
       return "Risk veto: this risks " + fmtMoney(risk) + " (max " +
-        fmtMoney(maxRisk) + " = 1% of equity). Max quantity at this stop: " +
+        fmtMoney(maxRisk) + " = " + guardrails().maxRiskPct + "% of equity). Max quantity at this stop: " +
         maxQty.toPrecision(3) + ".";
     }
   }
@@ -1006,10 +1018,26 @@ async function simulateTechnique() {
     return;
   }
 
+  // guardrails on top of the technique checks
+  const g = guardrails();
+  result.checks.push(check("Kill switch off", !g.halted));
+  result.checks.push(check("Live feed fresh for " + symbol, isLive(symbol),
+    isLive(symbol) ? "last tick seconds ago" : "feed stale — no trading on old prices"));
+  const lastSim = state.simLog.find((e) => e.technique === name && e.symbol === symbol && e.placed);
+  const cooldownOk = !lastSim ||
+    Date.now() - new Date(lastSim.at).getTime() > g.cooldownMin * 60000;
+  result.checks.push(check("Cooldown since last " + name + " trade on " + symbol +
+    " (" + g.cooldownMin + "m)", cooldownOk));
+  if (result.suitable && result.tp != null) {
+    const rr = Math.abs(result.tp - result.entry) / Math.abs(result.entry - result.sl);
+    result.checks.push(check("Reward:risk at least 1.5", rr >= 1.5, "R:R " + rr.toFixed(2)));
+  }
+  if (!result.checks.every((c) => c.pass)) result.suitable = false;
+
   let placed = null;
   if (result.suitable) {
     const entry = fillPrice(symbol, result.side);
-    const riskBudget = MAX_RISK_FRACTION * equity();
+    const riskBudget = (guardrails().maxRiskPct / 100) * equity();
     const qty = riskBudget / Math.abs(entry - result.sl);
     const order = {
       symbol, side: result.side, type: "market", qty,
@@ -1026,7 +1054,15 @@ async function simulateTechnique() {
       render();
     }
   }
+  state.simLog.unshift({
+    at: new Date().toISOString(), technique: name, symbol,
+    suitable: result.suitable, placed: !!placed,
+    failed: result.checks.filter((c) => !c.pass).map((c) => c.label),
+  });
+  state.simLog = state.simLog.slice(0, 100);
+  saveState();
   renderVerdict(box, name, symbol, result, placed);
+  renderSimLog();
 }
 
 function renderVerdict(box, name, symbol, result, placed) {
@@ -1058,6 +1094,38 @@ function renderVerdict(box, name, symbol, result, placed) {
     box.append(el("p", "note",
       "No trade placed. The failed conditions above are what to wait for — " +
       "forcing it now would not be testing the technique as taught."));
+  }
+}
+
+function renderGuardrails() {
+  const g = guardrails();
+  document.getElementById("g-risk").value = String(g.maxRiskPct);
+  document.getElementById("g-maxopen").value = String(g.maxOpen);
+  document.getElementById("g-dailyloss").value = String(g.dailyLossPct);
+  const btn = document.getElementById("kill-switch");
+  btn.textContent = g.halted ? "▶ Resume trading" : "⛔ Kill switch — halt trading";
+  btn.className = g.halted ? "place" : "danger";
+  document.getElementById("guardrail-status").textContent = g.halted
+    ? "HALTED: no new orders (manual or simulated) until you resume."
+    : "Active: max " + g.maxRiskPct + "% risk/trade · max " + g.maxOpen +
+      " open positions · halt at -" + g.dailyLossPct + "% day P&L · " +
+      g.cooldownMin + "m cooldown per technique+symbol · stale-feed block · " +
+      "min R:R 1.5 · 20:1 margin cap · closed candles only · spread+slippage on fills.";
+}
+
+function renderSimLog() {
+  const list = document.getElementById("sim-log");
+  if (!list) return;
+  list.replaceChildren();
+  for (const entry of state.simLog.slice(0, 10)) {
+    list.append(el("li", entry.placed ? "pass" : "fail",
+      new Date(entry.at).toLocaleTimeString("en-AU") + " · " + entry.technique +
+      " on " + entry.symbol + " — " +
+      (entry.placed ? "executed" : "not suitable" +
+        (entry.failed.length ? " (" + entry.failed[0] + ")" : ""))));
+  }
+  if (state.simLog.length === 0) {
+    list.append(el("li", "muted", "No simulations yet."));
   }
 }
 
@@ -1103,6 +1171,20 @@ function init() {
   }
   document.getElementById("order-form").addEventListener("submit", placeOrder);
   document.getElementById("simulate-btn").addEventListener("click", simulateTechnique);
+  document.getElementById("kill-switch").addEventListener("click", () => {
+    state.guardrails.halted = !state.guardrails.halted;
+    saveState();
+    renderGuardrails();
+  });
+  for (const [id, key] of [["g-risk", "maxRiskPct"], ["g-maxopen", "maxOpen"], ["g-dailyloss", "dailyLossPct"]]) {
+    document.getElementById(id).addEventListener("change", (event) => {
+      state.guardrails[key] = parseFloat(event.target.value);
+      saveState();
+      renderGuardrails();
+    });
+  }
+  renderGuardrails();
+  renderSimLog();
 
   document.querySelectorAll("[data-tf]").forEach((btn) => {
     btn.addEventListener("click", () => {
