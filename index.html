@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Paper Trading Portal — Trading Skills Lab</title>
   <meta name="description" content="Paper trading terminal: simulated account, watchlist, chart, order ticket, positions, orders and trade history. No real money.">
-  <link rel="stylesheet" href="assets/style.css?v=20261228-4">
+  <link rel="stylesheet" href="assets/style.css?v=20261228-5">
 </head>
 <body>
   <header class="topbar">
@@ -32,7 +32,7 @@
     <aside class="panel watchlist" aria-label="Watchlist">
       <h2>Watchlist</h2>
       <table>
-        <thead><tr><th>Symbol</th><th>Bid</th><th>Ask</th><th>Chg</th><th>Updated</th></tr></thead>
+        <thead><tr><th>Symbol</th><th>Bid</th><th>Ask</th><th>Chg</th><th>Age</th></tr></thead>
         <tbody id="watchlist-body"></tbody>
       </table>
       <p class="note">Live prices: gold via gold-api, BTC/ETH via Binance,
@@ -97,6 +97,35 @@
     </aside>
   </main>
 
+
+  <section class="panel" aria-label="Technique simulator">
+    <div class="chart-head">
+      <h2>Technique simulator</h2>
+      <span class="muted">Playlist techniques checked against live market structure</span>
+    </div>
+    <div class="sim-controls">
+      <label>Technique
+        <select id="tech-select">
+          <option value="fractal">Fractal Model (playlist #3)</option>
+          <option value="crt">CRT — Candle Range Theory (#11)</option>
+          <option value="equilibrium">Equilibrium CISD (#2)</option>
+          <option value="smt">SMT + MSS + Breaker Block (#4)</option>
+          <option value="ma">Moving Average trend (#13)</option>
+          <option value="volume">Volume Divergence (#15)</option>
+        </select>
+      </label>
+      <button type="button" id="simulate-btn" class="place sim-btn">Simulate</button>
+    </div>
+    <div id="sim-verdict" class="sim-verdict">
+      <p class="note">Pick a technique and a symbol in the watchlist, then Simulate.
+      It checks every condition the video teaches against real candles. If the
+      setup is there, it places the paper trade (1% risk, stop and target from
+      the rule). If not, it tells you exactly which conditions are missing.
+      Real candle history is connected for BTC/ETH first (Binance); other
+      symbols report data-not-connected instead of guessing.</p>
+    </div>
+  </section>
+
   <section class="panel" aria-label="Open positions">
     <h2>Open positions</h2>
     <div class="table-wrap">
@@ -159,6 +188,6 @@
         " — try a hard refresh (Ctrl+Shift+R). If it persists, screenshot this message.";
     });
   </script>
-  <script src="assets/app.js?v=20261228-4"></script>
+  <script src="assets/app.js?v=20261228-5"></script>
 </body>
 </html>

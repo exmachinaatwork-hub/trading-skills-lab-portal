@@ -147,3 +147,15 @@ form input, form select {
 
 .watchlist { overflow-x: auto; }
 .watchlist table { font-size: 0.84rem; }
+
+.sim-controls { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
+.sim-controls label { color: var(--muted); font-size: 0.88rem; }
+.sim-controls select { display: block; margin-top: 0.25rem; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.65rem; font: inherit; }
+.sim-btn { width: auto; padding: 0.65rem 1.6rem; }
+.sim-verdict { margin-top: 1rem; }
+.sim-verdict .verdict-head { font-weight: 700; font-size: 1.05rem; }
+.sim-verdict ul { margin: 0.5rem 0; padding-left: 1.2rem; }
+.sim-verdict li.pass { color: var(--accent); }
+.sim-verdict li.fail { color: var(--red); }
+
+.watchlist th, .watchlist td { padding: 0.4rem 0.35rem; }

@@ -692,6 +692,380 @@ function render() {
   renderHistory();
 }
 
+
+/* ---------- technique simulator ----------
+   Each technique is a precise, codable version of a playlist teaching.
+   Evaluate returns a checklist; Simulate trades only if every check passes. */
+
+const TECHNIQUES = {
+  fractal: "Fractal Model",
+  crt: "CRT — Candle Range Theory",
+  equilibrium: "Equilibrium CISD",
+  smt: "SMT + MSS + Breaker Block",
+  ma: "Moving Average trend",
+  volume: "Volume Divergence",
+};
+const BINANCE_SYMBOL = { BTCUSD: "BTCUSDT", ETHUSD: "ETHUSDT" };
+
+async function fetchKlines(symbol, interval, limit) {
+  const pair = BINANCE_SYMBOL[symbol];
+  const url = "https://data-api.binance.vision/api/v3/klines?symbol=" + pair +
+    "&interval=" + interval + "&limit=" + limit;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("klines " + res.status);
+  const rows = await res.json();
+  // drop the still-forming last candle: rules fire on closed candles only
+  return rows.slice(0, -1).map((r) => ({
+    open: parseFloat(r[1]), high: parseFloat(r[2]),
+    low: parseFloat(r[3]), close: parseFloat(r[4]),
+    volume: parseFloat(r[5]),
+  }));
+}
+
+function swingPoints(candles, n) {
+  const highs = [], lows = [];
+  for (let i = n; i < candles.length - n; i++) {
+    const window = candles.slice(i - n, i + n + 1);
+    if (candles[i].high === Math.max(...window.map((c) => c.high))) {
+      highs.push({ index: i, price: candles[i].high });
+    }
+    if (candles[i].low === Math.min(...window.map((c) => c.low))) {
+      lows.push({ index: i, price: candles[i].low });
+    }
+  }
+  return { highs, lows };
+}
+
+function dailyBias(daily) {
+  const { highs, lows } = swingPoints(daily, 2);
+  if (highs.length < 2 || lows.length < 2) return "neutral";
+  const hh = highs[highs.length - 1].price > highs[highs.length - 2].price;
+  const hl = lows[lows.length - 1].price > lows[lows.length - 2].price;
+  const lh = highs[highs.length - 1].price < highs[highs.length - 2].price;
+  const ll = lows[lows.length - 1].price < lows[lows.length - 2].price;
+  if (hh && hl) return "buy";
+  if (lh && ll) return "sell";
+  return "neutral";
+}
+
+function recentSweep(candles, side, lookback) {
+  // bullish setup: wick below prior range low, close back above it
+  const recent = candles.slice(-lookback);
+  for (let i = 0; i < recent.length; i++) {
+    const idx = candles.length - lookback + i;
+    const prior = candles.slice(Math.max(0, idx - 20), idx);
+    if (prior.length < 10) continue;
+    if (side === "buy") {
+      const priorLow = Math.min(...prior.map((c) => c.low));
+      if (recent[i].low < priorLow && recent[i].close > priorLow) {
+        return { extreme: recent[i].low, level: priorLow, index: idx };
+      }
+    } else {
+      const priorHigh = Math.max(...prior.map((c) => c.high));
+      if (recent[i].high > priorHigh && recent[i].close < priorHigh) {
+        return { extreme: recent[i].high, level: priorHigh, index: idx };
+      }
+    }
+  }
+  return null;
+}
+
+function cisd(candles, side, lookback) {
+  // Change in State of Delivery: a closed candle closes through the open
+  // of the opposing candle sequence that preceded it.
+  const recent = candles.slice(-lookback);
+  for (let i = recent.length - 1; i >= 1; i--) {
+    const c = recent[i];
+    if (side === "buy" && c.close > c.open) {
+      for (let j = i - 1; j >= Math.max(0, i - 4); j--) {
+        if (recent[j].close < recent[j].open && c.close > recent[j].open) return true;
+      }
+    }
+    if (side === "sell" && c.close < c.open) {
+      for (let j = i - 1; j >= Math.max(0, i - 4); j--) {
+        if (recent[j].close > recent[j].open && c.close < recent[j].open) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function ema(values, period) {
+  const k = 2 / (period + 1);
+  let out = values[0];
+  for (let i = 1; i < values.length; i++) out = values[i] * k + out * (1 - k);
+  return out;
+}
+
+function check(label, pass, detail) {
+  return { label, pass: !!pass, detail: detail || "" };
+}
+
+function evaluateFractal(data) {
+  const bias = dailyBias(data.daily);
+  const side = bias === "neutral" ? null : bias;
+  const checks = [check("Daily bias is clear (HH/HL or LH/LL)",
+    side, side ? "bias: " + side.toUpperCase() : "daily structure is ranging/choppy")];
+  let sweep = null, zoneOk = false;
+  if (side) {
+    sweep = recentSweep(data.hourly, side, 8);
+    checks.push(check("1H liquidity sweep against the bias", sweep,
+      sweep ? "swept " + sweep.level.toFixed(2) : "no sweep of prior 1H range in last 8 candles"));
+    checks.push(check("1H CISD confirmation (close through opposing candles)",
+      cisd(data.hourly, side, 6)));
+    if (sweep) {
+      const price = data.hourly[data.hourly.length - 1].close;
+      zoneOk = Math.abs(price - sweep.level) / price < 0.01;
+      checks.push(check("Price retraced near the sweep/FVG zone (within 1%)", zoneOk,
+        "price " + price.toFixed(2) + ", zone " + sweep.level.toFixed(2)));
+    }
+    checks.push(check("5m CISD entry trigger in bias direction",
+      cisd(data.five, side, 4)));
+  }
+  const entry = data.five[data.five.length - 1].close;
+  const sl = sweep ? sweep.extreme : null;
+  return finishEval("fractal", side, checks, entry, sl, 2);
+}
+
+function evaluateCrt(data) {
+  const hourly = data.hourly;
+  const range = hourly[hourly.length - 2];
+  const last = hourly[hourly.length - 1];
+  let side = null;
+  if (last.low < range.low && last.close > range.low) side = "buy";
+  if (last.high > range.high && last.close < range.high) side = "sell";
+  const checks = [
+    check("Prior 1H candle range defined", true,
+      range.low.toFixed(2) + " – " + range.high.toFixed(2)),
+    check("Latest 1H candle swept one side and closed back inside", side,
+      side ? "swept " + (side === "buy" ? "below range low" : "above range high")
+           : "no sweep-and-reclaim on the latest closed 1H candle"),
+  ];
+  const entry = last.close;
+  const sl = side === "buy" ? last.low : side === "sell" ? last.high : null;
+  const tp = side === "buy" ? range.high : side === "sell" ? range.low : null;
+  const result = finishEval("crt", side, checks, entry, sl, null);
+  if (result.suitable && tp != null) {
+    const reward = Math.abs(tp - entry), risk = Math.abs(entry - sl);
+    if (reward < risk) {
+      result.suitable = false;
+      result.checks.push(check("Target (opposite range edge) pays at least 1R", false,
+        "reward " + reward.toFixed(2) + " vs risk " + risk.toFixed(2)));
+    } else {
+      result.tp = tp;
+      result.checks.push(check("Target (opposite range edge) pays at least 1R", true));
+    }
+  }
+  return result;
+}
+
+function evaluateEquilibrium(data) {
+  const bias = dailyBias(data.daily);
+  const side = bias === "neutral" ? null : bias;
+  const window = data.hourly.slice(-50);
+  const high = Math.max(...window.map((c) => c.high));
+  const low = Math.min(...window.map((c) => c.low));
+  const eq = (high + low) / 2;
+  const price = data.hourly[data.hourly.length - 1].close;
+  const nearEq = Math.abs(price - eq) / price < 0.003;
+  const checks = [
+    check("Daily bias is clear", side, side ? "bias: " + side.toUpperCase() : "ranging"),
+    check("Price at equilibrium (50% of 1H range, within 0.3%)", nearEq,
+      "price " + price.toFixed(2) + ", equilibrium " + eq.toFixed(2)),
+    check("5m CISD entry trigger in bias direction", side && cisd(data.five, side, 4)),
+  ];
+  const sweep = side ? recentSweep(data.hourly, side, 8) : null;
+  const sl = sweep ? sweep.extreme : (side === "buy" ? low : high);
+  return finishEval("equilibrium", side, checks, price, sl, 2);
+}
+
+function evaluateMa(data) {
+  const closes = data.hourly.map((c) => c.close);
+  const fast = ema(closes, 20), slow = ema(closes, 50);
+  const price = closes[closes.length - 1];
+  const side = fast > slow && price > slow ? "buy"
+    : fast < slow && price < slow ? "sell" : null;
+  const nearFast = Math.abs(price - fast) / price < 0.004;
+  const last = data.hourly[data.hourly.length - 1];
+  const confirm = side === "buy" ? last.close > last.open
+    : side === "sell" ? last.close < last.open : false;
+  const checks = [
+    check("EMA20/EMA50 trend aligned with price", side,
+      "EMA20 " + fast.toFixed(2) + ", EMA50 " + slow.toFixed(2)),
+    check("Price pulled back near EMA20 (within 0.4%)", nearFast,
+      "price " + price.toFixed(2)),
+    check("Latest 1H candle closes in trend direction", confirm),
+  ];
+  const sl = side === "buy" ? Math.min(...data.hourly.slice(-6).map((c) => c.low))
+    : side === "sell" ? Math.max(...data.hourly.slice(-6).map((c) => c.high)) : null;
+  return finishEval("ma", side, checks, price, sl, 2);
+}
+
+function evaluateVolume(data) {
+  const hourly = data.hourly;
+  const last = hourly[hourly.length - 1];
+  const prior = hourly.slice(-25, -1);
+  const priorLow = Math.min(...prior.map((c) => c.low));
+  const priorHigh = Math.max(...prior.map((c) => c.high));
+  const avgVol = prior.reduce((sum, c) => sum + c.volume, 0) / prior.length;
+  let side = null;
+  if (last.low < priorLow && last.volume < avgVol) side = "buy";
+  if (last.high > priorHigh && last.volume < avgVol) side = "sell";
+  const checks = [
+    check("Price pushed to a new extreme on below-average volume (divergence)", side,
+      "volume " + last.volume.toFixed(1) + " vs average " + avgVol.toFixed(1)),
+    check("5m CISD reversal confirmation", side && cisd(data.five, side, 4)),
+  ];
+  const sl = side === "buy" ? last.low : side === "sell" ? last.high : null;
+  return finishEval("volume", side, checks, last.close, sl, 2);
+}
+
+function evaluateSmt(data, other) {
+  const a = data.hourly, b = other.hourly;
+  const aLow = Math.min(...a.slice(-12).map((c) => c.low));
+  const bLow = Math.min(...b.slice(-12).map((c) => c.low));
+  const aPrevLow = Math.min(...a.slice(-36, -12).map((c) => c.low));
+  const bPrevLow = Math.min(...b.slice(-36, -12).map((c) => c.low));
+  const aHigh = Math.max(...a.slice(-12).map((c) => c.high));
+  const bHigh = Math.max(...b.slice(-12).map((c) => c.high));
+  const aPrevHigh = Math.max(...a.slice(-36, -12).map((c) => c.high));
+  const bPrevHigh = Math.max(...b.slice(-36, -12).map((c) => c.high));
+  let side = null;
+  if ((aLow < aPrevLow) !== (bLow < bPrevLow)) side = "buy";
+  if ((aHigh > aPrevHigh) !== (bHigh > bPrevHigh)) side = side || "sell";
+  const { highs, lows } = swingPoints(a, 2);
+  const last = a[a.length - 1];
+  const mss = side === "buy" && highs.length > 0 &&
+      last.close > highs[highs.length - 1].price
+    ? true
+    : side === "sell" && lows.length > 0 &&
+      last.close < lows[lows.length - 1].price;
+  const checks = [
+    check("SMT divergence vs the correlated pair (BTC/ETH)", side,
+      side ? "one pair swept, the other refused" : "both pairs moved together"),
+    check("MSS — close through the last swing (market structure shift)", mss),
+    check("5m CISD entry trigger", side && cisd(data.five, side, 4)),
+  ];
+  const sl = side === "buy" ? aLow : side === "sell" ? aHigh : null;
+  return finishEval("smt", side, checks, last.close, sl, 2);
+}
+
+function finishEval(technique, side, checks, entry, sl, rewardMultiple) {
+  const suitable = !!side && checks.every((c) => c.pass) && sl != null &&
+    Math.abs(entry - sl) > 0;
+  const tp = suitable && rewardMultiple
+    ? entry + (side === "buy" ? 1 : -1) * Math.abs(entry - sl) * rewardMultiple
+    : null;
+  return { technique, side, checks, suitable, entry, sl, tp };
+}
+
+async function simulateTechnique() {
+  const technique = document.getElementById("tech-select").value;
+  const name = TECHNIQUES[technique];
+  const box = document.getElementById("sim-verdict");
+  const symbol = selected;
+  box.replaceChildren(el("p", "note", "Checking " + name + " on " + symbol + "…"));
+
+  if (!BINANCE_SYMBOL[symbol]) {
+    renderVerdict(box, name, symbol, {
+      suitable: false, side: null,
+      checks: [check("Real candle history connected for " + symbol, false,
+        "history feed is live for BTC/ETH first; gold/FX/stocks next")],
+    }, null);
+    return;
+  }
+  const alreadyOpen = state.positions.some(
+    (p) => p.symbol === symbol && p.tag === name);
+  if (alreadyOpen) {
+    renderVerdict(box, name, symbol, {
+      suitable: false, side: null,
+      checks: [check("No open " + name + " position on " + symbol, false,
+        "one position per technique per symbol — close it first")],
+    }, null);
+    return;
+  }
+
+  let result;
+  try {
+    const [daily, hourly, five] = await Promise.all([
+      fetchKlines(symbol, "1d", 90),
+      fetchKlines(symbol, "1h", 140),
+      fetchKlines(symbol, "5m", 140),
+    ]);
+    const data = { daily, hourly, five };
+    if (technique === "fractal") result = evaluateFractal(data);
+    else if (technique === "crt") result = evaluateCrt(data);
+    else if (technique === "equilibrium") result = evaluateEquilibrium(data);
+    else if (technique === "ma") result = evaluateMa(data);
+    else if (technique === "volume") result = evaluateVolume(data);
+    else if (technique === "smt") {
+      const otherSymbol = symbol === "BTCUSD" ? "ETHUSD" : "BTCUSD";
+      const otherHourly = await fetchKlines(otherSymbol, "1h", 140);
+      result = evaluateSmt(data, { hourly: otherHourly });
+    }
+  } catch (err) {
+    renderVerdict(box, name, symbol, {
+      suitable: false, side: null,
+      checks: [check("Candle history fetched", false, String(err.message || err))],
+    }, null);
+    return;
+  }
+
+  let placed = null;
+  if (result.suitable) {
+    const entry = fillPrice(symbol, result.side);
+    const riskBudget = MAX_RISK_FRACTION * equity();
+    const qty = riskBudget / Math.abs(entry - result.sl);
+    const order = {
+      symbol, side: result.side, type: "market", qty,
+      price: null, sl: result.sl, tp: result.tp, tag: name,
+    };
+    const problem = validateOrder(order, entry);
+    if (problem) {
+      result.suitable = false;
+      result.checks.push(check("Risk veto", false, problem));
+    } else {
+      openPosition(order, entry);
+      placed = { ...order, entry };
+      saveState();
+      render();
+    }
+  }
+  renderVerdict(box, name, symbol, result, placed);
+}
+
+function renderVerdict(box, name, symbol, result, placed) {
+  box.replaceChildren();
+  const head = el("p", "verdict-head");
+  if (placed) {
+    head.textContent = "✅ Situation suitable — " + name + " executed on " + symbol;
+    head.className += " pos";
+  } else {
+    head.textContent = "⛔ Situation not suitable for executing " + name +
+      " on " + symbol + " right now";
+    head.className += " neg";
+  }
+  box.append(head);
+  const list = document.createElement("ul");
+  for (const c of result.checks) {
+    list.append(el("li", c.pass ? "pass" : "fail",
+      (c.pass ? "✓ " : "✗ ") + c.label + (c.detail ? " — " + c.detail : "")));
+  }
+  box.append(list);
+  if (placed) {
+    box.append(el("p", "note",
+      "Paper trade placed: " + placed.side.toUpperCase() + " " +
+      placed.qty.toPrecision(4) + " " + symbol + " @ " +
+      fmtPrice(symbol, placed.entry) + ", stop " + fmtPrice(symbol, placed.sl) +
+      ", target " + fmtPrice(symbol, placed.tp) +
+      " (1% risk). It is in Open positions, tagged \"" + name + "\"."));
+  } else {
+    box.append(el("p", "note",
+      "No trade placed. The failed conditions above are what to wait for — " +
+      "forcing it now would not be testing the technique as taught."));
+  }
+}
+
 /* ---------- wiring ---------- */
 
 function selectSymbol(symbol) {
@@ -733,6 +1107,7 @@ function init() {
     document.getElementById(id).addEventListener("input", renderTicketSummary);
   }
   document.getElementById("order-form").addEventListener("submit", placeOrder);
+  document.getElementById("simulate-btn").addEventListener("click", simulateTechnique);
 
   document.querySelectorAll("[data-tf]").forEach((btn) => {
     btn.addEventListener("click", () => {
