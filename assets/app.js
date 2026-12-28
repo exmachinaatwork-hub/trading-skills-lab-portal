@@ -8,12 +8,27 @@
    kept and the symbol is marked stale — never silently simulated. */
 
 const INSTRUMENTS = [
-  { symbol: "XAUUSD", name: "Gold", start: 3619.0, spread: 0.35, decimals: 2, vol: 0.00045, defaultQty: 1, feed: "gold-api" },
-  { symbol: "EURUSD", name: "Euro / USD", start: 1.0700, spread: 0.00012, decimals: 5, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi" },
-  { symbol: "GBPUSD", name: "Pound / USD", start: 1.2788, spread: 0.00015, decimals: 5, vol: 0.00028, defaultQty: 10000, feed: "fxratesapi" },
-  { symbol: "USDJPY", name: "USD / Yen", start: 161.99, spread: 0.015, decimals: 3, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi" },
-  { symbol: "BTCUSD", name: "Bitcoin", start: 49181.0, spread: 25.0, decimals: 1, vol: 0.0009, defaultQty: 0.05, feed: "Binance" },
-  { symbol: "ETHUSD", name: "Ethereum", start: 1577.0, spread: 2.5, decimals: 2, vol: 0.0011, defaultQty: 0.5, feed: "Binance" },
+  { symbol: "XAUUSD", name: "Gold", start: 3619.0, spread: 0.35, decimals: 2, vol: 0.00045, defaultQty: 1, feed: "gold-api", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "EURUSD", name: "Euro / USD", start: 1.0700, spread: 0.00012, decimals: 5, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "GBPUSD", name: "Pound / USD", start: 1.2788, spread: 0.00015, decimals: 5, vol: 0.00028, defaultQty: 10000, feed: "fxratesapi", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "USDJPY", name: "USD / Yen", start: 161.99, spread: 0.015, decimals: 3, vol: 0.00025, defaultQty: 10000, feed: "fxratesapi", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "BTCUSD", name: "Bitcoin", start: 49181.0, spread: 25.0, decimals: 1, vol: 0.0009, defaultQty: 0.05, feed: "Binance", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "ETHUSD", name: "Ethereum", start: 1577.0, spread: 2.5, decimals: 2, vol: 0.0011, defaultQty: 0.5, feed: "Binance", group: "Gold / FX / Crypto", currency: "USD" },
+  { symbol: "AAPL", name: "Apple (USA)", start: 260.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "aapl.us" },
+  { symbol: "MSFT", name: "Microsoft (USA)", start: 500.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "msft.us" },
+  { symbol: "NVDA", name: "NVIDIA (USA)", start: 180.0, spread: 0.05, decimals: 2, vol: 0.0015, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "nvda.us" },
+  { symbol: "AMZN", name: "Amazon (USA)", start: 230.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "amzn.us" },
+  { symbol: "GOOGL", name: "Alphabet (USA)", start: 300.0, spread: 0.06, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "USA stocks (USD)", currency: "USD", stooq: "googl.us" },
+  { symbol: "RELIANCE", name: "Reliance Industries (India)", start: 1500.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "reliance.in" },
+  { symbol: "TCS", name: "Tata Consultancy (India)", start: 3200.0, spread: 2.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "tcs.in" },
+  { symbol: "HDFCBANK", name: "HDFC Bank (India)", start: 1700.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "hdfcbank.in" },
+  { symbol: "INFY", name: "Infosys (India)", start: 1600.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "infy.in" },
+  { symbol: "ICICIBANK", name: "ICICI Bank (India)", start: 1300.0, spread: 1.0, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "India stocks (INR)", currency: "INR", stooq: "icicibank.in" },
+  { symbol: "CBA", name: "Commonwealth Bank (Australia)", start: 170.0, spread: 0.03, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "cba.au" },
+  { symbol: "BHP", name: "BHP Group (Australia)", start: 45.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "bhp.au" },
+  { symbol: "CSL", name: "CSL (Australia)", start: 250.0, spread: 0.05, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "csl.au" },
+  { symbol: "NAB", name: "National Australia Bank", start: 40.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "nab.au" },
+  { symbol: "WBC", name: "Westpac (Australia)", start: 35.0, spread: 0.02, decimals: 2, vol: 0.001, defaultQty: 10, feed: "Stooq delayed", group: "Australia stocks (AUD)", currency: "AUD", stooq: "wbc.au" },
 ];
 const BY_SYMBOL = Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i]));
 const START_BALANCE = 100000;
@@ -30,6 +45,7 @@ let timeframe = 5;
 const sessionOpen = {};   // symbol -> first live mid, for change %
 const candleCache = {};   // symbol|tf -> candles
 const feedSeen = {};      // symbol -> epoch ms of last live update
+const fxPerUsd = { USD: 1, AUD: 1.54, INR: 92.9 };  // refreshed by fxratesapi poll
 const STALE_MS = 180000;  // 3 minutes without an update = stale
 
 function defaultState() {
@@ -67,9 +83,15 @@ function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function mid(symbol) { return state.prices[symbol]; }
-function bid(symbol) { return mid(symbol) - BY_SYMBOL[symbol].spread / 2; }
-function ask(symbol) { return mid(symbol) + BY_SYMBOL[symbol].spread / 2; }
+function mid(symbol) { return state.prices[symbol]; }  // native currency
+function toUsd(symbol, nativePrice) {
+  const ccy = BY_SYMBOL[symbol].currency || "USD";
+  return nativePrice / (fxPerUsd[ccy] || 1);
+}
+function midUsd(symbol) { return toUsd(symbol, mid(symbol)); }
+function spreadUsd(symbol) { return toUsd(symbol, BY_SYMBOL[symbol].spread); }
+function bid(symbol) { return midUsd(symbol) - spreadUsd(symbol) / 2; }
+function ask(symbol) { return midUsd(symbol) + spreadUsd(symbol) / 2; }
 function fmtPrice(symbol, value) {
   return value == null ? "—" : value.toFixed(BY_SYMBOL[symbol].decimals);
 }
@@ -145,6 +167,8 @@ async function pollFx() {
       if (data.rates.EUR) setLivePrice("EURUSD", 1 / data.rates.EUR);
       if (data.rates.GBP) setLivePrice("GBPUSD", 1 / data.rates.GBP);
       if (data.rates.JPY) setLivePrice("USDJPY", data.rates.JPY);
+      if (data.rates.AUD) fxPerUsd.AUD = data.rates.AUD;
+      if (data.rates.INR) fxPerUsd.INR = data.rates.INR;
     }
   } catch { /* keep last prices; symbols go stale */ }
 }
@@ -184,14 +208,51 @@ function connectCryptoSocket() {
   socket.onerror = () => { try { socket.close(); } catch { /* noop */ } };
 }
 
+const STOOQ_MAP = Object.fromEntries(
+  INSTRUMENTS.filter((i) => i.stooq).map((i) => [i.stooq.toUpperCase(), i.symbol]));
+
+async function fetchStooqCsv() {
+  const symbols = INSTRUMENTS.filter((i) => i.stooq).map((i) => i.stooq).join(",");
+  const url = "https://stooq.com/q/l/?s=" + symbols + "&f=sd2t2ohlcv&h&e=csv";
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("stooq " + res.status);
+    return await res.text();
+  } catch {
+    const proxy = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+    const res = await fetch(proxy);
+    if (!res.ok) throw new Error("stooq proxy " + res.status);
+    return await res.text();
+  }
+}
+
+async function pollStocks() {
+  try {
+    const csv = await fetchStooqCsv();
+    const lines = csv.trim().split("\n");
+    const header = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    const symIdx = header.indexOf("symbol");
+    const closeIdx = header.indexOf("close");
+    if (symIdx < 0 || closeIdx < 0) return;
+    for (const line of lines.slice(1)) {
+      const cols = line.split(",");
+      const symbol = STOOQ_MAP[(cols[symIdx] || "").trim().toUpperCase()];
+      const close = parseFloat(cols[closeIdx]);
+      if (symbol && close > 0) setLivePrice(symbol, close);
+    }
+  } catch { /* keep last prices; stocks go stale */ }
+}
+
 function startFeeds() {
   pollGold();
   pollFx();
   pollCryptoRest();
+  pollStocks();
   connectCryptoSocket();
   setInterval(pollGold, 5000);
   setInterval(pollFx, 30000);
   setInterval(pollCryptoRest, 30000);
+  setInterval(pollStocks, 60000);
 }
 
 function updateLiveCandle(symbol, price) {
@@ -240,7 +301,7 @@ function candlesFor(symbol, tf) {
 /* ---------- trading logic ---------- */
 
 function fillPrice(symbol, orderSide) {
-  const slip = BY_SYMBOL[symbol].spread * SLIPPAGE_FRACTION;
+  const slip = spreadUsd(symbol) * SLIPPAGE_FRACTION;
   return orderSide === "buy" ? ask(symbol) + slip : bid(symbol) - slip;
 }
 
@@ -328,7 +389,7 @@ function checkPendingOrders() {
 
 function checkStopsAndTargets() {
   for (const pos of [...state.positions]) {
-    const slip = BY_SYMBOL[pos.symbol].spread * SLIPPAGE_FRACTION;
+    const slip = spreadUsd(pos.symbol) * SLIPPAGE_FRACTION;
     if (pos.side === "buy") {
       if (pos.sl != null && bid(pos.symbol) <= pos.sl) {
         closePosition(pos, bid(pos.symbol) - slip, "stop loss");
@@ -414,17 +475,29 @@ function renderAccount() {
 function renderWatchlist() {
   const body = document.getElementById("watchlist-body");
   body.replaceChildren();
+  let lastGroup = null;
   for (const inst of INSTRUMENTS) {
+    if (inst.group !== lastGroup) {
+      lastGroup = inst.group;
+      const groupRow = document.createElement("tr");
+      groupRow.className = "group-row";
+      const cell = el("td", null, inst.group);
+      cell.colSpan = 5;
+      groupRow.append(cell);
+      body.append(groupRow);
+    }
     const row = document.createElement("tr");
     if (inst.symbol === selected) row.className = "selected";
     const base = sessionOpen[inst.symbol] || mid(inst.symbol);
     const chg = ((mid(inst.symbol) / base) - 1) * 100;
     const dot = isLive(inst.symbol) ? "● " : "○ ";
     const nameCell = el("td", isLive(inst.symbol) ? "pos" : "neg", dot + inst.symbol);
-    nameCell.title = inst.feed + (isLive(inst.symbol) ? " live" : " stale");
+    nameCell.title = inst.name + " · " + inst.feed +
+      (isLive(inst.symbol) ? " live" : " stale");
     row.append(nameCell);
-    row.append(el("td", null, fmtPrice(inst.symbol, bid(inst.symbol))));
-    row.append(el("td", null, fmtPrice(inst.symbol, ask(inst.symbol))));
+    const half = inst.spread / 2;
+    row.append(el("td", null, fmtPrice(inst.symbol, mid(inst.symbol) - half)));
+    row.append(el("td", null, fmtPrice(inst.symbol, mid(inst.symbol) + half)));
     row.append(el("td", pnlClass(chg), chg.toFixed(2) + "%"));
     const age = feedSeen[inst.symbol] == null
       ? "—"
@@ -438,13 +511,17 @@ function renderWatchlist() {
 function renderChart() {
   document.getElementById("chart-title").textContent =
     selected + " · " + BY_SYMBOL[selected].name + " · " +
-    fmtPrice(selected, mid(selected));
+    fmtPrice(selected, mid(selected)) + " " + (BY_SYMBOL[selected].currency || "USD");
   document.getElementById("chart-note").textContent =
     (isLive(selected)
       ? "Live via " + BY_SYMBOL[selected].feed + ". "
       : "Feed stale — showing last known price. ") +
-    "Bid " + fmtPrice(selected, bid(selected)) +
-    " / Ask " + fmtPrice(selected, ask(selected)) +
+    "Bid " + fmtPrice(selected, mid(selected) - BY_SYMBOL[selected].spread / 2) +
+    " / Ask " + fmtPrice(selected, mid(selected) + BY_SYMBOL[selected].spread / 2) +
+    " " + (BY_SYMBOL[selected].currency || "USD") +
+    (BY_SYMBOL[selected].currency !== "USD"
+      ? " (≈ " + fmtMoney(midUsd(selected)) + " in account USD)"
+      : "") +
     " · spread " + BY_SYMBOL[selected].spread +
     " · history before page load is illustrative, live ticks build candles from here.";
   const canvas = document.getElementById("chart");
@@ -525,7 +602,7 @@ function renderPositions() {
     const closeBtn = el("button", null, "Close");
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => {
-      const slip = BY_SYMBOL[pos.symbol].spread * SLIPPAGE_FRACTION;
+      const slip = spreadUsd(pos.symbol) * SLIPPAGE_FRACTION;
       const exit = pos.side === "buy"
         ? bid(pos.symbol) - slip
         : ask(pos.symbol) + slip;
@@ -589,13 +666,14 @@ function renderHistory() {
 }
 
 function renderFeedBadge() {
-  const liveCount = INSTRUMENTS.filter((i) => isLive(i.symbol)).length;
+  const core = INSTRUMENTS.filter((i) => !i.stooq);
+  const liveCount = core.filter((i) => isLive(i.symbol)).length;
   const badge = document.getElementById("feed-badge");
-  if (liveCount === INSTRUMENTS.length) {
+  if (liveCount === core.length) {
     badge.textContent = "LIVE FEED";
     badge.className = "badge live";
   } else if (liveCount > 0) {
-    badge.textContent = "LIVE " + liveCount + "/" + INSTRUMENTS.length;
+    badge.textContent = "LIVE " + liveCount + "/" + core.length;
     badge.className = "badge warn";
   } else {
     badge.textContent = "FEED DOWN — LAST PRICES";
