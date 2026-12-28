@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Paper Trading Portal — Trading Skills Lab</title>
   <meta name="description" content="Paper trading terminal: simulated account, watchlist, chart, order ticket, positions, orders and trade history. No real money.">
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/style.css?v=20261228-3">
 </head>
 <body>
   <header class="topbar">
@@ -151,6 +151,14 @@
     experiment, not financial advice.</p>
   </footer>
 
-  <script src="assets/app.js"></script>
+  <div id="js-error" class="error" role="alert" style="max-width:1280px;margin:0 auto;padding:0 1rem"></div>
+  <script>
+    window.addEventListener("error", function (e) {
+      var box = document.getElementById("js-error");
+      if (box) box.textContent = "Portal script error: " + (e.message || "failed to load") +
+        " — try a hard refresh (Ctrl+Shift+R). If it persists, screenshot this message.";
+    });
+  </script>
+  <script src="assets/app.js?v=20261228-3"></script>
 </body>
 </html>
